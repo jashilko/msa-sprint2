@@ -17,6 +17,20 @@ services:
       BOOKING_SERVICE_EXTERNAL_HOST: booking-service
       BOOKING_SERVICE_EXTERNAL_PORT: 9090
 
+  booking-db:
+    image: postgres:15
+    container_name: booking-db
+    environment:
+      POSTGRES_USER: hotelio
+      POSTGRES_PASSWORD: hotelio
+      POSTGRES_DB: booking
+    ports:
+      - "5434:5432"
+    volumes:
+      - booking-db-data:/var/lib/postgresql/data
+    networks:
+      - hotelio-net
+
   monolith-db:
     image: postgres:15
     container_name: hotelio-db
@@ -25,7 +39,7 @@ services:
       POSTGRES_PASSWORD: hotelio
       POSTGRES_DB: hotelio
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
       - monolith-db-data:/var/lib/postgresql/data
     networks:
@@ -54,6 +68,7 @@ services:
 
 volumes:
   monolith-db-data:
+  booking-db-data:
 
 networks:
   hotelio-net:
