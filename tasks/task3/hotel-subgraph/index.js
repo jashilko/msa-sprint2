@@ -3,12 +3,46 @@ import { startStandaloneServer } from '@apollo/server/standalone';
 import { buildSubgraphSchema } from '@apollo/subgraph';
 import gql from 'graphql-tag';
 
+const MONOLITH_BASE_URL =
+    process.env.MONOLITH_BASE_URL || 'http://localhost:8080';
+
+// Получение отеля из REST API монолита
+async function getHotelById(id) {
+  const response = await fetch(
+      `${MONOLITH_BASE_URL}/api/hotels/${encodeURIComponent(id)}`
+  );
+
+  if (response.status === 404) {
+    return null;
+  }
+
+  if (!response.ok) {
+    throw new Error(`Ошибка Hotel API: HTTP ${response.status}`);
+  }
+
+  const hotel = await response.json();
+
+  // Преобразуем REST-модель в GraphQL-модель
+  return {
+    id: String(hotel.id),
+    name: hotel.name ?? null,
+    city: hotel.city ?? null,
+    description: hotel.description ?? null,
+    rating: hotel.rating ?? null,
+    operational: hotel.operational ?? null,
+    fullyBooked: hotel.fullyBooked ?? null,
+  };
+}
+
 const typeDefs = gql`
   type Hotel @key(fields: "id") {
     id: ID!
     name: String
     city: String
-    stars: Int
+    description: String
+    rating: Float
+    operational: Boolean
+    fullyBooked: Boolean
   }
 
   type Query {
@@ -18,13 +52,16 @@ const typeDefs = gql`
 
 const resolvers = {
   Hotel: {
+    // Получение отеля по ID при Federation-запросе
     __resolveReference: async ({ id }) => {
-      // TODO: Реальный вызов к hotel-сервису или заглушка
+      return getHotelById(id);
     },
   },
+
   Query: {
+    // Получение нескольких отелей по списку ID
     hotelsByIds: async (_, { ids }) => {
-      // TODO: Заглушка или REST-запрос
+      return Promise.all(ids.map(id => getHotelById(id)));
     },
   },
 };

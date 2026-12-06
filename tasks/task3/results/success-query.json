@@ -1,0 +1,83 @@
+﻿{
+    "data":  {
+                 "bookingsByUser":  [
+                                        {
+                                            "id":  "1",
+                                            "userId":  "test-user-2",
+                                            "discountPercent":  10,
+                                            "hotel":  {
+                                                          "id":  "test-hotel-1",
+                                                          "name":  null,
+                                                          "city":  "Seoul",
+                                                          "description":  "Modern hotel in Seoul downtown with spa and skybar."
+                                                      }
+                                        },
+                                        {
+                                            "id":  "2",
+                                            "userId":  "test-user-2",
+                                            "discountPercent":  10,
+                                            "hotel":  {
+                                                          "id":  "test-hotel-1",
+                                                          "name":  null,
+                                                          "city":  "Seoul",
+                                                          "description":  "Modern hotel in Seoul downtown with spa and skybar."
+                                                      }
+                                        },
+                                        {
+                                            "id":  "4",
+                                            "userId":  "test-user-2",
+                                            "discountPercent":  10,
+                                            "hotel":  {
+                                                          "id":  "test-hotel-1",
+                                                          "name":  null,
+                                                          "city":  "Seoul",
+                                                          "description":  "Modern hotel in Seoul downtown with spa and skybar."
+                                                      }
+                                        },
+                                        {
+                                            "id":  "6",
+                                            "userId":  "test-user-2",
+                                            "discountPercent":  10,
+                                            "hotel":  {
+                                                          "id":  "test-hotel-1",
+                                                          "name":  null,
+                                                          "city":  "Seoul",
+                                                          "description":  "Modern hotel in Seoul downtown with spa and skybar."
+                                                      }
+                                        },
+                                        {
+                                            "id":  "8",
+                                            "userId":  "test-user-2",
+                                            "discountPercent":  10,
+                                            "hotel":  {
+                                                          "id":  "test-hotel-1",
+                                                          "name":  null,
+                                                          "city":  "Seoul",
+                                                          "description":  "Modern hotel in Seoul downtown with spa and skybar."
+                                                      }
+                                        },
+                                        {
+                                            "id":  "10",
+                                            "userId":  "test-user-2",
+                                            "discountPercent":  10,
+                                            "hotel":  {
+                                                          "id":  "test-hotel-1",
+                                                          "name":  null,
+                                                          "city":  "Seoul",
+                                                          "description":  "Modern hotel in Seoul downtown with spa and skybar."
+                                                      }
+                                        },
+                                        {
+                                            "id":  "12",
+                                            "userId":  "test-user-2",
+                                            "discountPercent":  10,
+                                            "hotel":  {
+                                                          "id":  "test-hotel-1",
+                                                          "name":  null,
+                                                          "city":  "Seoul",
+                                                          "description":  "Modern hotel in Seoul downtown with spa and skybar."
+                                                      }
+                                        }
+                                    ]
+             }
+}

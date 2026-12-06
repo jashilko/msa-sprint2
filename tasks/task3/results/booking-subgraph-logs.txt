@@ -1,0 +1,7 @@
+﻿booking-subgraph-1  | Enabling inline tracing for this subgraph. To disable, use ApolloServerPluginInlineTraceDisabled.
+booking-subgraph-1  | ✅ Booking subgraph ready at http://localhost:4001/
+booking-subgraph-1  | Получено бронирований для test-user-2: 7
+booking-subgraph-1  | Access denied: userid=test-user-3, requested userId=test-user-2
+booking-subgraph-1  | Получено бронирований для test-user-2: 7
+booking-subgraph-1  | Access denied: userid=test-user-3, requested userId=test-user-2
+booking-subgraph-1  | Access denied: userid=undefined, requested userId=test-user-2
