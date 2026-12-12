@@ -1,0 +1,2 @@
+NAME                               READY   STATUS    RESTARTS        AGE    IP           NODE       NOMINATED NODE   READINESS GATES
+booking-service-7b5f899f7d-867c9   1/1     Running   1 (5m21s ago)   5h5m   10.244.0.2   minikube   <none>           <none>

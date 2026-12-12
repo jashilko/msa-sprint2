@@ -2,17 +2,34 @@ replicaCount: 1
 
 image:
   name: booking-service
-  tag: latest
-  pullPolicy: IfNotPresent
+  tag: local
+  pullPolicy: Never
 
 service:
   type: ClusterIP
   port: 80
   targetPort: 8080
 
+# Feature flag
+ENABLE_FEATURE_X: false
+
+# Дополнительные переменные окружения
+env: []
+
 resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
 
 livenessProbe:
+  initialDelaySeconds: 5
+  periodSeconds: 10
+  timeoutSeconds: 2
 
 readinessProbe:
-
+  initialDelaySeconds: 3
+  periodSeconds: 5
+  timeoutSeconds: 2
