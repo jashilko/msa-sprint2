@@ -1,0 +1,4 @@
+NAME                                    READY   STATUS    RESTARTS   AGE    IP           NODE       NOMINATED NODE   READINESS GATES
+istio-egressgateway-7f8fb75cbd-w8s2w    1/1     Running   0          3h1m   10.244.0.7   minikube   <none>           <none>
+istio-ingressgateway-7569f46f56-q7999   1/1     Running   0          3h1m   10.244.0.8   minikube   <none>           <none>
+istiod-76ffbd45d8-jw6jj                 1/1     Running   0          3h2m   10.244.0.6   minikube   <none>           <none>

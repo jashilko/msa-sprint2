@@ -1,0 +1,17 @@
+=== ISTIO ===
+▶️ Проверка установки Istio...
+NAME                                    READY   STATUS    RESTARTS   AGE
+istio-egressgateway-7f8fb75cbd-w8s2w    1/1     Running   0          178m
+istio-ingressgateway-7569f46f56-q7999   1/1     Running   0          178m
+istiod-76ffbd45d8-jw6jj                 1/1     Running   0          179m
+▶️ Проверка Istio инъекции в default namespace...
+"enabled"
+=== CANARY ===
+▶️ Checking canary release (90% v1, 10% v2)...
+     88 pong-v1
+     12 pong-v2
+=== FEATURE FLAG ===
+▶️ Проверка Feature Flag (X-Feature-Enabled: true)...
+pong-v2
+=== ISTIO ANALYZE ===
+Warning [IST0133] (EnvoyFilter default/booking-feature-flag) Schema validation warning: EnvoyFilter exposes internal implementation details that may change at any time. Prefer other APIs if possible, and exercise extreme caution, especially around upgrades.

@@ -1,0 +1,130 @@
+apiVersion: v1
+items:
+- apiVersion: networking.istio.io/v1alpha3
+  kind: EnvoyFilter
+  metadata:
+    annotations:
+      kubectl.kubernetes.io/last-applied-configuration: |
+        {"apiVersion":"networking.istio.io/v1alpha3","kind":"EnvoyFilter","metadata":{"annotations":{},"name":"booking-feature-flag","namespace":"default"},"spec":{"configPatches":[{"applyTo":"HTTP_FILTER","match":{"context":"SIDECAR_OUTBOUND","listener":{"filterChain":{"filter":{"name":"envoy.filters.network.http_connection_manager","subFilter":{"name":"envoy.filters.http.router"}}},"portNumber":80}},"patch":{"operation":"INSERT_BEFORE","value":{"name":"envoy.filters.http.lua","typed_config":{"@type":"type.googleapis.com/envoy.extensions.filters.http.lua.v3.Lua","defaultSourceCode":{"inlineString":"-- Feature Flag: X-Feature-Enabled: true -\u003e v2\nfunction envoy_on_request(request_handle)\n  local headers = request_handle:headers()\n\n  headers:remove(\"x-feature-routing\")\n\n  if headers:get(\"x-feature-enabled\") == \"true\" then\n    headers:replace(\"x-feature-routing\", \"v2\")\n    request_handle:clearRouteCache()\n  end\nend\n\n-- Fallback: if v1 returns 5xx, retry directly against v2\nfunction envoy_on_response(response_handle)\n  local request_headers = response_handle:requestHeaders()\n\n  if request_headers == nil then\n    return\n  end\n\n  local version = request_headers:get(\"x-istio-route-version\")\n  local response_headers = response_handle:headers()\n  local status = tonumber(response_headers:get(\":status\") or \"0\")\n\n  -- Fallback is needed only for v1 errors\n  if version ~= \"v1\" or status \u003c 500 then\n    return\n  end\n\n  local path = request_headers:get(\":path\") or \"/\"\n  local method = request_headers:get(\":method\") or \"GET\"\n\n  response_handle:logInfo(\"Fallback: v1 failed, trying v2\")\n\n  -- IMPORTANT:\n  -- Buffer the original response BEFORE httpCall().\n  -- httpCall suspends the Lua coroutine; without buffering,\n  -- the original response body may be streamed before we replace it.\n  response_handle:body(true)\n\n  local ok, fallback_headers, fallback_body = pcall(function()\n    return response_handle:httpCall(\n      \"outbound|80|v2|booking-service.default.svc.cluster.local\",\n      {\n        [\":method\"] = method,\n        [\":path\"] = path,\n        [\":authority\"] = \"booking-service.default.svc.cluster.local\"\n      },\n      nil,\n      2000\n    )\n  end)\n\n  if not ok or fallback_headers == nil then\n    response_handle:logWarn(\"Fallback v1 -\u003e v2 failed\")\n    return\n  end\n\n  local fallback_status = tonumber(\n    fallback_headers[\":status\"] or \"500\"\n  )\n\n  if fallback_status \u003e= 500 then\n    response_handle:logWarn(\"Fallback v1 -\u003e v2 returned 5xx\")\n    return\n  end\n\n  local body = fallback_body or \"\"\n\n  -- Get a fresh body wrapper after httpCall().\n  -- Envoy Lua wrappers do not survive coroutine yields.\n  local response_body = response_handle:body(true)\n  response_body:setBytes(body)\n\n  -- Get fresh response headers and replace the original response.\n  local updated_headers = response_handle:headers()\n\n  updated_headers:replace(\":status\", tostring(fallback_status))\n\n  if fallback_headers[\"content-type\"] then\n    updated_headers:replace(\n      \"content-type\",\n      fallback_headers[\"content-type\"]\n    )\n  end\n\n  updated_headers:remove(\"transfer-encoding\")\n  updated_headers:remove(\"content-length\")\n  updated_headers:replace(\"content-length\", tostring(#body))\n\n  response_handle:logInfo(\"Fallback v1 -\u003e v2 succeeded\")\nend\n"}}}}}],"priority":10}}
+    creationTimestamp: "2026-12-13T09:20:04Z"
+    generation: 4
+    name: booking-feature-flag
+    namespace: default
+    resourceVersion: "47925"
+    uid: 2ce5ea1f-e9bb-4561-96df-bce0a6ffa5b8
+  spec:
+    configPatches:
+    - applyTo: HTTP_FILTER
+      match:
+        context: SIDECAR_OUTBOUND
+        listener:
+          filterChain:
+            filter:
+              name: envoy.filters.network.http_connection_manager
+              subFilter:
+                name: envoy.filters.http.router
+          portNumber: 80
+      patch:
+        operation: INSERT_BEFORE
+        value:
+          name: envoy.filters.http.lua
+          typed_config:
+            '@type': type.googleapis.com/envoy.extensions.filters.http.lua.v3.Lua
+            defaultSourceCode:
+              inlineString: |
+                -- Feature Flag: X-Feature-Enabled: true -> v2
+                function envoy_on_request(request_handle)
+                  local headers = request_handle:headers()
+
+                  headers:remove("x-feature-routing")
+
+                  if headers:get("x-feature-enabled") == "true" then
+                    headers:replace("x-feature-routing", "v2")
+                    request_handle:clearRouteCache()
+                  end
+                end
+
+                -- Fallback: if v1 returns 5xx, retry directly against v2
+                function envoy_on_response(response_handle)
+                  local request_headers = response_handle:requestHeaders()
+
+                  if request_headers == nil then
+                    return
+                  end
+
+                  local version = request_headers:get("x-istio-route-version")
+                  local response_headers = response_handle:headers()
+                  local status = tonumber(response_headers:get(":status") or "0")
+
+                  -- Fallback is needed only for v1 errors
+                  if version ~= "v1" or status < 500 then
+                    return
+                  end
+
+                  local path = request_headers:get(":path") or "/"
+                  local method = request_headers:get(":method") or "GET"
+
+                  response_handle:logInfo("Fallback: v1 failed, trying v2")
+
+                  -- IMPORTANT:
+                  -- Buffer the original response BEFORE httpCall().
+                  -- httpCall suspends the Lua coroutine; without buffering,
+                  -- the original response body may be streamed before we replace it.
+                  response_handle:body(true)
+
+                  local ok, fallback_headers, fallback_body = pcall(function()
+                    return response_handle:httpCall(
+                      "outbound|80|v2|booking-service.default.svc.cluster.local",
+                      {
+                        [":method"] = method,
+                        [":path"] = path,
+                        [":authority"] = "booking-service.default.svc.cluster.local"
+                      },
+                      nil,
+                      2000
+                    )
+                  end)
+
+                  if not ok or fallback_headers == nil then
+                    response_handle:logWarn("Fallback v1 -> v2 failed")
+                    return
+                  end
+
+                  local fallback_status = tonumber(
+                    fallback_headers[":status"] or "500"
+                  )
+
+                  if fallback_status >= 500 then
+                    response_handle:logWarn("Fallback v1 -> v2 returned 5xx")
+                    return
+                  end
+
+                  local body = fallback_body or ""
+
+                  -- Get a fresh body wrapper after httpCall().
+                  -- Envoy Lua wrappers do not survive coroutine yields.
+                  local response_body = response_handle:body(true)
+                  response_body:setBytes(body)
+
+                  -- Get fresh response headers and replace the original response.
+                  local updated_headers = response_handle:headers()
+
+                  updated_headers:replace(":status", tostring(fallback_status))
+
+                  if fallback_headers["content-type"] then
+                    updated_headers:replace(
+                      "content-type",
+                      fallback_headers["content-type"]
+                    )
+                  end
+
+                  updated_headers:remove("transfer-encoding")
+                  updated_headers:remove("content-length")
+                  updated_headers:replace("content-length", tostring(#body))
+
+                  response_handle:logInfo("Fallback v1 -> v2 succeeded")
+                end
+    priority: 10
+kind: List
+metadata:
+  resourceVersion: ""

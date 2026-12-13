@@ -1,0 +1,6 @@
+NAME                         READY   UP-TO-DATE   AVAILABLE   AGE    CONTAINERS        IMAGES                  SELECTOR
+deployment.apps/booking-v1   1/1     1            1           167m   booking-service   booking-service:local   app=booking-service,version=v1
+deployment.apps/booking-v2   1/1     1            1           167m   booking-service   booking-service:local   app=booking-service,version=v2
+
+NAME                      TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)   AGE    SELECTOR
+service/booking-service   ClusterIP   10.101.148.152   <none>        80/TCP    167m   app=booking-service
