@@ -1,0 +1,83 @@
+@startuml C2_Containers
+' C4 Level 2: Container diagram for the target Hotelio architecture
+left to right direction
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam defaultFontName Arial
+skinparam ArrowColor #526579
+skinparam ArrowThickness 1.2
+skinparam packageStyle rectangle
+skinparam componentStyle rectangle
+skinparam linetype ortho
+
+skinparam rectangle {
+  BackgroundColor #EAF1F8
+  BorderColor #52718F
+  FontColor #203247
+}
+skinparam database {
+  BackgroundColor #F5F1E8
+  BorderColor #9A8050
+  FontColor #443820
+}
+skinparam queue {
+  BackgroundColor #F2EAF7
+  BorderColor #8566A2
+  FontColor #39294B
+}
+
+title C2. Контейнеры целевой архитектуры Hotelio
+
+rectangle "Web-приложение\n<<Внешняя система>>" as WebApp #F3F5F7
+rectangle "Мобильное приложение\n<<Внешняя система>>" as MobileApp #F3F5F7
+
+rectangle "Hotelio\n<<Software System>>" as Hotelio {
+  rectangle "API Gateway\nМаршрутизация внешних запросов\nREST / HTTPS\n<<Container>>" as Gateway #DCEBFA
+
+  rectangle "Booking Service\nСоздание и просмотр бронирований\n<<Container>>" as Booking #E7F1FA
+  rectangle "User Service\nПользователи и статусы\n<<Container>>" as UserService #E7F1FA
+  rectangle "Hotel Service\nОтели, состояние и доступность\n<<Container>>" as HotelService #E7F1FA
+  rectangle "Promo Code Service\nПромокоды и скидки\n<<Container>>" as PromoService #E7F1FA
+  rectangle "Review Service\nОтзывы, рейтинги и надёжность\n<<Container>>" as ReviewService #E7F1FA
+
+  database "Booking DB\n<<Container>>" as BookingDB
+  database "User DB\n<<Container>>" as UserDB
+  database "Hotel DB\n<<Container>>" as HotelDB
+  database "Promo Code DB\n<<Container>>" as PromoDB
+  database "Review DB\n<<Container>>" as ReviewDB
+
+  queue "Apache Kafka\nАсинхронный обмен доменными событиями\n<<Container>>" as Kafka
+}
+
+WebApp --> Gateway : HTTPS / REST API
+MobileApp --> Gateway : HTTPS / REST API
+Gateway --> Booking : REST
+Gateway --> UserService : REST
+Gateway --> HotelService : REST
+Gateway --> PromoService : REST
+Gateway --> ReviewService : REST
+
+Booking --> UserService : REST: проверка пользователя
+Booking --> HotelService : REST: проверка отеля
+Booking --> PromoService : REST: проверка промокода
+Booking --> ReviewService : REST: проверка надёжности
+
+Booking --> BookingDB : SQL
+UserService --> UserDB : SQL
+HotelService --> HotelDB : SQL
+PromoService --> PromoDB : SQL
+ReviewService --> ReviewDB : SQL
+
+Booking <--> Kafka : доменные события
+UserService <--> Kafka
+HotelService <--> Kafka
+PromoService <--> Kafka
+ReviewService <--> Kafka
+
+note bottom of Hotelio
+  Целевое состояние после поэтапной миграции.
+  Первый этап по Strangler Fig: выделить Hotel Service и Hotel DB,
+  направить запросы /api/hotels/** через API Gateway;
+  остальные модули временно оставить в монолите.
+end note
+@enduml

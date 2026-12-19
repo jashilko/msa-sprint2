@@ -10,18 +10,26 @@ import (
 func main() {
 	enableFeatureX := os.Getenv("ENABLE_FEATURE_X") == "true"
 
-	http.HandleFunc("/ping", func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprintf(w, "pong")
+	mux := http.NewServeMux()
+
+	// Проверка работоспособности сервиса
+	mux.HandleFunc("/ping", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, "pong")
 	})
 
-	// TODO: Feature flag route
-	// if ENABLE_FEATURE_X=true, expose /feature
+	// Проверка готовности сервиса
+	mux.HandleFunc("/ready", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, "ready")
+	})
+
+	// Функциональность доступна только при включённом фича-флаге
 	if enableFeatureX {
-		http.HandleFunc("/feature", func(w http.ResponseWriter, r *http.Request) {
-			fmt.Fprintf(w, "Feature X is enabled!")
+		mux.HandleFunc("/feature", func(w http.ResponseWriter, r *http.Request) {
+			fmt.Fprint(w, "Feature X is enabled!")
 		})
 	}
 
-	log.Println("Server running on :8080")
-	log.Fatal(http.ListenAndServe(":8080", nil))
+	log.Printf("Server running on :8080, Feature X: %t", enableFeatureX)
+
+	log.Fatal(http.ListenAndServe(":8080", mux))
 }

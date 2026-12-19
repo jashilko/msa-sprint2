@@ -1,0 +1,73 @@
+parsing and downloads finished in 219 ms.
+json schema validated in 455 ms
+build  starting shell (build)
+build  $ docker build -t ${IMAGE_NAME}:${IMAGE_TAG} ./booking-service
+build  > #0 building with "default" instance using docker driver
+build  > 
+build  > #1 [internal] load build definition from Dockerfile
+build  > #1 transferring dockerfile: 183B 0.0s done
+build  > #1 DONE 0.1s
+build  > 
+build  > #2 [internal] load metadata for docker.io/library/golang:1.21-alpine
+build  > #2 DONE 1.5s
+build  > 
+build  > #3 [internal] load .dockerignore
+build  > #3 transferring context: 2B 0.0s done
+build  > #3 DONE 0.0s
+build  > 
+build  > #4 [1/4] FROM docker.io/library/golang:1.21-alpine@sha256:2414035b086e3c42b99654c8b26e6f5b1b1598080d65fd03c7f499552ff4dc94
+build  > #4 resolve docker.io/library/golang:1.21-alpine@sha256:2414035b086e3c42b99654c8b26e6f5b1b1598080d65fd03c7f499552ff4dc94 0.0s done
+build  > #4 DONE 0.0s
+build  > 
+build  > #5 [internal] load build context
+build  > #5 transferring context: 29B 0.0s done
+build  > #5 DONE 0.0s
+build  > 
+build  > #6 [2/4] WORKDIR /app
+build  > #6 CACHED
+build  > 
+build  > #7 [3/4] COPY main.go .
+build  > #7 CACHED
+build  > 
+build  > #8 [4/4] RUN go build -o booking-service main.go
+build  > #8 CACHED
+build  > 
+build  > #9 exporting to image
+build  > #9 exporting layers done
+build  > #9 exporting manifest sha256:e06a8382c7928c2673cd52992badeccc22b59f6bc7df05f915138717b5cd9c7e done
+build  > #9 exporting config sha256:662fcbdd629da991e421d86a3657e34ba54e6cd50b7b466fb2959d24b199a31e done
+build  > #9 exporting attestation manifest sha256:44aa6781bd03dba459751818e5b3a71aa70a6fa4ba0a7461fc6ded5472cc1e33 0.0s done
+build  > #9 exporting manifest list sha256:ff2368d5977a868e1759cf600ac6581715f086aee4b1c68d30fa2bba9ba55526
+build  > #9 exporting manifest list sha256:ff2368d5977a868e1759cf600ac6581715f086aee4b1c68d30fa2bba9ba55526 0.0s done
+build  > #9 naming to docker.io/library/booking-service:local done
+build  > #9 unpacking to docker.io/library/booking-service:local 0.0s done
+build  > #9 DONE 0.2s
+build  finished in 3.62 s
+test   starting shell (test)
+test   $ set -eu # collapsed multi-line command
+test   > 30390697c064a26f2744be503a879b9d0b2d6a5ccb483517148698a3a82e9128
+test   > All tests passed!
+test   finished in 1.49 s
+deploy starting shell (deploy)
+deploy $ minikube image load ${IMAGE_NAME}:${IMAGE_TAG}
+deploy > still running...
+deploy $ helm upgrade --install booking-service ./helm/booking-service -f ./helm/booking-service/values-staging.yaml --set-string image.name=${IMAGE_NAME} --set-string image.tag=${IMAGE_TAG} --set image.pullPolicy=Never --wait --timeout 120s
+deploy > Release "booking-service" has been upgraded. Happy Helming!
+deploy > NAME: booking-service
+deploy > LAST DEPLOYED: Sun Dec 13 01:41:12 2026
+deploy > NAMESPACE: default
+deploy > STATUS: deployed
+deploy > REVISION: 4
+deploy > TEST SUITE: None
+deploy $ kubectl rollout status deployment/booking-service
+deploy > deployment "booking-service" successfully rolled out
+deploy finished in 12 s
+tag    starting shell (tag)
+tag    $ TAG_NAME="task4-$(date -u +%Y%m%d-%H%M%S)" # collapsed multi-line command
+tag    > Created Git tag: task4-20261212-224113
+tag    finished in 505 ms
+
+ PASS  build 
+ PASS  test  
+ PASS  deploy
+ PASS  tag   

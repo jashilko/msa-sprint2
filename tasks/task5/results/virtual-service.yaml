@@ -1,0 +1,55 @@
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: booking-service
+spec:
+  hosts:
+    - booking-service.default.svc.cluster.local
+  http:
+    # Feature Flag: всегда направляем на v2
+    - name: feature-flag-v2
+      match:
+        - headers:
+            x-feature-routing:
+              exact: "v2"
+      route:
+        - destination:
+            host: booking-service.default.svc.cluster.local
+            subset: v2
+            port:
+              number: 80
+          headers:
+            request:
+              set:
+                x-istio-route-version: "v2"
+
+    # Canary: 90% v1, 10% v2
+    - name: canary-route
+      route:
+        - destination:
+            host: booking-service.default.svc.cluster.local
+            subset: v1
+            port:
+              number: 80
+          weight: 90
+          headers:
+            request:
+              set:
+                x-istio-route-version: "v1"
+
+        - destination:
+            host: booking-service.default.svc.cluster.local
+            subset: v2
+            port:
+              number: 80
+          weight: 10
+          headers:
+            request:
+              set:
+                x-istio-route-version: "v2"
+
+      retries:
+        attempts: 2
+        perTryTimeout: 1s
+        retryOn: 5xx,connect-failure,refused-stream
+      timeout: 5s

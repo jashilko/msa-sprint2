@@ -1,0 +1,2 @@
+booking-service:local                                                                                 8231c86969fd        429MB         90.2MB        
+task2-booking-service:latest                                                                          f9780ab02629        556MB          181MB   U    

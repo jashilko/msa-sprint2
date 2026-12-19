@@ -1,0 +1,2 @@
+NAME           	NAMESPACE	REVISION	UPDATED                                	STATUS  	CHART                	APP VERSION
+booking-service	default  	3       	2026-12-13 01:37:31.585359734 +0300 MSK	deployed	booking-service-0.1.0	1.0        

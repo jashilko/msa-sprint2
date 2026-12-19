@@ -1,9 +1,8 @@
-FROM debian:bullseye-slim
+FROM debian:bookworm-slim
 
 WORKDIR /app
 
-# Install dependencies
-RUN apt-get update && apt-get install -y \
+RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     postgresql-client \
     bash \
@@ -11,6 +10,7 @@ RUN apt-get update && apt-get install -y \
 
 COPY wait-for-it.sh /usr/local/bin/wait-for-it
 COPY init-fixtures.sql regress.sh ./
+
 RUN chmod +x /usr/local/bin/wait-for-it regress.sh
 
 ENTRYPOINT ["./regress.sh"]

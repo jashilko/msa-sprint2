@@ -17,7 +17,36 @@ echo "🧪 Выполнение HTTP-тестов..."
 pass() { echo "✅ $1"; }
 fail() { echo "❌ $1"; exit 1; }
 
-BASE="${API_URL:-http://localhost:8080}"
+BASE="${API_URL:-http://localhost:8084}"
+
+# Подключения к новым базам данных
+BOOKING_DB_HOST="${BOOKING_DB_HOST:-${DB_HOST}}"
+BOOKING_DB_PORT="${BOOKING_DB_PORT:-5434}"
+BOOKING_DB_NAME="${BOOKING_DB_NAME:-booking}"
+BOOKING_DB_USER="${BOOKING_DB_USER:-${DB_USER}}"
+BOOKING_DB_PASSWORD="${BOOKING_DB_PASSWORD:-${DB_PASSWORD}}"
+
+HISTORY_DB_HOST="${HISTORY_DB_HOST:-${DB_HOST}}"
+HISTORY_DB_PORT="${HISTORY_DB_PORT:-5435}"
+HISTORY_DB_NAME="${HISTORY_DB_NAME:-booking_history}"
+HISTORY_DB_USER="${HISTORY_DB_USER:-${DB_USER}}"
+HISTORY_DB_PASSWORD="${HISTORY_DB_PASSWORD:-${DB_PASSWORD}}"
+
+# Количество записей в новой БД бронирований
+booking_count() {
+  PGPASSWORD="${BOOKING_DB_PASSWORD}" psql -X -qAt \
+    -h "${BOOKING_DB_HOST}" -p "${BOOKING_DB_PORT}" \
+    -U "${BOOKING_DB_USER}" -d "${BOOKING_DB_NAME}" \
+    -c "SELECT COUNT(*) FROM bookings;"
+}
+
+# Количество записей в БД истории
+history_count() {
+  PGPASSWORD="${HISTORY_DB_PASSWORD}" psql -X -qAt \
+    -h "${HISTORY_DB_HOST}" -p "${HISTORY_DB_PORT}" \
+    -U "${HISTORY_DB_USER}" -d "${HISTORY_DB_NAME}" \
+    -c "SELECT COUNT(*) FROM booking_history;"
+}
 
 echo ""
 echo "Тесты пользователей..."
@@ -100,17 +129,31 @@ curl -sSf -X POST "${BASE}/api/promos/validate?code=TESTCODE1&userId=test-user-2
 echo ""
 echo "Тесты бронирования..."
 
-# 1. Получение всех бронирований
-curl -sSf "${BASE}/api/bookings" | grep -q 'test-user-2' && pass "Все бронирования получены" || fail "Бронирования не получены"
+# Запоминаем состояние новых БД до тестовых POST-запросов
+BOOKING_COUNT_BEFORE=$(booking_count)
+HISTORY_COUNT_BEFORE=$(history_count)
 
-# 2. Получение бронирований пользователя
-curl -sSf "${BASE}/api/bookings?userId=test-user-2" | grep -q 'test-user-2' && pass "Бронирования test-user-2 найдены" || fail "Нет бронирований test-user-2"
+echo "До тестов: bookings=${BOOKING_COUNT_BEFORE}, history=${HISTORY_COUNT_BEFORE}"
+
+
 
 # 3. Успешное бронирование отеля без промо
 curl -sSf -X POST "${BASE}/api/bookings?userId=test-user-3&hotelId=test-hotel-1" | grep -q 'test-hotel-1' && pass "Бронирование прошло (без промо)" || fail "Бронирование (без промо) не прошло"
 
 # 4. Успешное бронирование с промо
 curl -sSf -X POST "${BASE}/api/bookings?userId=test-user-2&hotelId=test-hotel-1&promoCode=TESTCODE1" | grep -q 'TESTCODE1' && pass "Бронирование с промо прошло" || fail "Бронирование с промо не прошло"
+
+# 1. Получение всех бронирований
+curl -sSf "${BASE}/api/bookings?userId=" \
+  | grep -q 'test-user-2' \
+  && pass "Все бронирования получены" \
+  || fail "Бронирования не получены"
+
+# 2. Получение бронирований пользователя
+curl -sSf "${BASE}/api/bookings?userId=test-user-2" \
+  | grep -q 'test-user-2' \
+  && pass "Бронирования test-user-2 найдены" \
+  || fail "Нет бронирований test-user-2"
 
 # 5. Ошибка — неактивный пользователь
 code=$(curl -s -o /dev/null -w "%{http_code}" -X POST "${BASE}/api/bookings?userId=test-user-0&hotelId=test-hotel-1")
@@ -129,4 +172,44 @@ curl -s -o /dev/null -w "%{http_code}" -X POST "${BASE}/api/bookings?userId=test
 curl -s -o /dev/null -w "%{http_code}" -X POST "${BASE}/api/bookings?userId=test-user-2&hotelId=test-hotel-2" | grep -q '500' \
   && pass "Отклонено: отель полностью забронирован" \
   || fail "Ошибка: сервер принял бронирование в полностью занятом отеле"
-echo "✅ Все HTTP-тесты пройдены!"
+
+# Ждём до 30 секунд, пока Consumer обработает оба события
+echo ""
+echo "Проверка новой БД бронирований..."
+
+BOOKING_COUNT_AFTER=$(booking_count)
+EXPECTED_BOOKINGS=$((BOOKING_COUNT_BEFORE + 2))
+
+if [[ "${BOOKING_COUNT_AFTER}" -eq "${EXPECTED_BOOKINGS}" ]]; then
+  pass "В booking DB появились ровно 2 новых бронирования"
+else
+  fail "Ожидалось ${EXPECTED_BOOKINGS} бронирований, получено ${BOOKING_COUNT_AFTER}"
+fi
+
+echo ""
+echo "Проверка асинхронной записи в Kafka History..."
+
+HISTORY_COUNT_AFTER=$(history_count)
+
+# Ждём до 30 секунд обработки событий
+for attempt in $(seq 1 30); do
+  HISTORY_COUNT_AFTER=$(history_count)
+
+  if [[ "${HISTORY_COUNT_AFTER}" -ge "$((HISTORY_COUNT_BEFORE + 2))" ]]; then
+    break
+  fi
+
+  sleep 1
+done
+
+EXPECTED_HISTORY=$((HISTORY_COUNT_BEFORE + 2))
+
+if [[ "${HISTORY_COUNT_AFTER}" -ge "${EXPECTED_HISTORY}" ]]; then
+  pass "В booking history сохранены оба новых события"
+else
+  fail "История не получила оба события: было ${HISTORY_COUNT_BEFORE}, стало ${HISTORY_COUNT_AFTER}"
+fi
+
+echo ""
+echo "Итого: bookings=${BOOKING_COUNT_AFTER}, history=${HISTORY_COUNT_AFTER}"
+echo "✅ Все HTTP-тесты и проверки БД пройдены!"

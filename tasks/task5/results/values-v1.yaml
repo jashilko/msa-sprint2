@@ -1,0 +1,19 @@
+replicaCount: 1
+
+version: v1
+
+image:
+  name: booking-service
+  tag: local
+  pullPolicy: Never
+
+service:
+  create: true
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 300m
+    memory: 256Mi
